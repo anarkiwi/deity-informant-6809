@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deity-informant-6809"
+version = "0.1.0"
+description = "6809 instruction effects for Deity Informant IR"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Compilers",
+]
+dependencies = ["deity-informant-ir==0.1.0"]
+
+[project.urls]
+Repository = "https://github.com/anarkiwi/deity-informant-6809"
+
+[project.optional-dependencies]
+dev = [
+    "MC6809==0.10.0",
+    "black",
+    "build",
+    "pylint",
+    "pysayme>=0.17",
+    "pytest",
+    "pytest-cov",
+    "pytest-timeout",
+    "pytest-xdist",
+]
+
+[tool.setuptools]
+packages = ["deity_informant_6809"]
+
+[tool.setuptools.package-data]
+deity_informant_6809 = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+timeout = 60
+
+[tool.coverage.run]
+source = ["deity_informant_6809"]
+
+[tool.black]
+line-length = 100
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "too-few-public-methods",
+]
+
+[tool.pysayme]
+roots = ["deity_informant_6809", "tests"]
+strict-roots = true
+strict-reasons = true
+behaviour = true
