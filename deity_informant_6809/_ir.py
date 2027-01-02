@@ -6,9 +6,6 @@ from typing import NamedTuple
 from deity_informant_ir import Opcode as O, Value
 from deity_informant_ir.provider import Builder as _Builder, const
 
-ADDRESS_BITS = 16
-MOD = 1 << ADDRESS_BITS
-
 
 class Registers(NamedTuple):
     """The register file, which stores D, X, Y, U and S low byte first, then DP and CC."""
@@ -30,7 +27,6 @@ class Registers(NamedTuple):
 
 
 _LAYOUT = Struct("<5H2B")
-REGISTER_BYTES = _LAYOUT.size
 D, X, Y, U, S = (Value("r", 2 * i, 2, ()) for i in range(5))
 B, A, DP, CC = (Value("r", i, 1, ()) for i in (0, 1, 10, 11))
 
@@ -45,8 +41,9 @@ def byte(value, index):
 class Builder(_Builder):
     """A big-endian CPU whose stacks grow down from a pointer at the last byte pushed."""
 
-    address_bits = ADDRESS_BITS
+    address_bits = 16
     pointer_bytes = 2
+    byte_order = "big"
 
     def immediate(self, width):
         """A big-endian operand. Its origins follow the value's bytes, least significant first."""
@@ -65,28 +62,11 @@ class Builder(_Builder):
         v = self.signed(width)
         return const(v.offset + self.fall, 2, v.origins)
 
-    def zext(self, value):
-        return self.op(O.INT_ZEXT, value, dst=self.temp(2))
-
-    def add(self, left, right):
-        """Add without emitting an operation for two constants."""
+    def add(self, left, right, width=None):
+        """A sum whose folded constant keeps the origins of ``left``."""
         if left.space == "c" and isinstance(right, int):
-            return const(left.offset + right, left.width, left.origins)
-        return self.op(O.INT_ADD, left, right)
-
-    def load(self, address, width=1, role="data"):
-        """Read the most significant byte first into a temporary."""
-        value = self.temp(width)
-        for i in range(width):
-            at = self.add(address, i) if i else address
-            self.bus("read", at, byte(value, width - 1 - i), role)
-        return value
-
-    def store(self, address, value):
-        """Write the most significant byte first."""
-        for i in range(value.width):
-            at = self.add(address, i) if i else address
-            self.bus("write", at, byte(value, value.width - 1 - i))
+            return const(left.offset + right, width or left.width, left.origins)
+        return super().add(left, right, width)
 
     def push(self, pointer, value):
         for i in range(value.width):
