@@ -3,11 +3,12 @@
 from random import Random
 
 import pytest
-from deity_informant_ir import Address, InstructionEffects, Provider, Site
+from deity_informant_ir import Address, InstructionEffects, Site, reference as ir
+from deity_informant_ir.provider import Truncated
+from deity_informant_ir.testing import conform
 
 from deity_informant_6809 import FETCH_BYTES, M6809, Registers
 
-from .evaluator import execute
 from .reference import step
 
 PROVIDER: InstructionEffects = M6809()
@@ -33,6 +34,21 @@ def _site(pc):
     return Site(Address("m", pc), "flat", 0)
 
 
+def _execute(pc, file, ram):
+    """Run the instruction at ``pc`` on the reference interpreter. Return the next PC and its
+    data accesses in order."""
+    trace = []
+
+    def bus(access, address, value=None):
+        trace.append((access.direction, address))
+        if value is not None:
+            ram[address] = value
+        return ram[address]
+
+    target, _ = ir.step(ir.decode(M6809, ram, pc), file, bus, len(ram))
+    return target, trace
+
+
 def _run(data, registers, pc=0x4000, patches=()):
     memory = bytearray(IMAGE)
     for address, value in patches:
@@ -40,7 +56,7 @@ def _run(data, registers, pc=0x4000, patches=()):
     for i, value in enumerate(data):
         memory[(pc + i) % 65536] = value
     file, ram = bytearray(registers.pack()), bytearray(memory)
-    target, trace = execute(PROVIDER.effects(_site(pc), data), file, ram)
+    target, trace = _execute(pc, file, ram)
     return memory, (target, Registers.unpack(bytes(file)), bytes(ram), trace)
 
 
@@ -227,15 +243,29 @@ def test_program():
     file, pc = bytearray(Registers(s=0x6000).pack()), 0x4000
     expected, theirs = Registers(s=0x6000), bytes(memory)
     while pc != 0x4010:
-        site = _site(pc)
         target, expected, theirs, _ = step(pc, expected, theirs)
-        pc, _ = execute(PROVIDER.effects(site, memory[pc : pc + FETCH_BYTES]), file, memory)
+        pc, _ = _execute(pc, file, memory)
         assert (pc, Registers.unpack(bytes(file)), bytes(memory)) == (target, expected, theirs)
     table = [int.from_bytes(IMAGE[a : a + 2], "big") for a in range(0x4030, 0x4040, 2)]
     assert expected.d == sum(table) % 65536
 
 
-def test_provider_facts():
-    assert isinstance(M6809(), Provider) and M6809.name == "6809"
-    assert M6809.register_bytes == len(Registers().pack())
-    assert (M6809.fetch_bytes, 1 << M6809.address_bits) == (FETCH_BYTES, 1 << 16)
+def _encodings():
+    """Each opcode, index postbyte, register pair and full stack list that is lifted."""
+    bases = ENCODINGS + [bytes((0xAE, post)) for post in range(256)]
+    bases += [bytes((code, post)) for code in (0x1E, 0x1F) for post in range(256)]
+    bases += [bytes((code, 0xFF)) for code in range(0x34, 0x38)]
+    for data in (base + bytes(3) for base in bases):
+        if _lifted(data):
+            yield ir.decode(M6809, data, 0).code
+
+
+def test_conformance():
+    seen = conform(M6809, _encodings())
+    assert {"LOAD", "STORE", "CALL", "RETURN", "BRANCHIND", "CBRANCH", "INT_MULT"} <= set(seen)
+
+
+@pytest.mark.parametrize("data", ("", "10", "bd 12", "10 ee 9d 80", "34"))
+def test_truncated(data):
+    with pytest.raises(Truncated):
+        PROVIDER.effects(_site(0), bytes.fromhex(data))

@@ -5,7 +5,7 @@ and `address_bits`. `M6809.effects(site, data)` implements the IR v1 `Instructio
 Supply consecutive bytes in fetch order, including any wrapping tail at
 address zero. `FETCH_BYTES` is the longest encoding. The provider consumes one
 instruction and preserves the site's mapping and variant. A truncated instruction
-or out-of-range PC raises `ValueError`.
+raises the IR's `Truncated`, a `ValueError`, and an out-of-range PC raises `ValueError`.
 
 ## Supported encodings
 
@@ -36,7 +36,8 @@ read CLR makes of the byte it clears, which a device can observe.
 
 ## Verification
 
-The [tests](../tests/test_provider.py) execute the emitted operations and compare
+The [tests](../tests/test_provider.py) check the provider with the IR's conformance
+suite, execute the emitted operations on the IR's reference interpreter and compare
 registers, memory and accesses with the independent
 [MC6809](https://pypi.org/project/MC6809/) emulator for every opcode, index
 postbyte and register pair. The emulator differs from the manual in the sign

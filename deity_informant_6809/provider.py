@@ -4,9 +4,6 @@ from deity_informant_ir import Instruction, Op, Opcode as O, Provider, Site
 
 from . import _alu as alu
 from ._ir import (
-    ADDRESS_BITS,
-    MOD,
-    REGISTER_BYTES,
     A,
     B,
     CC,
@@ -17,6 +14,7 @@ from ._ir import (
     X,
     Y,
     Builder,
+    Registers,
     const,
 )
 
@@ -62,7 +60,7 @@ def _indexed(b):
         address = b.immediate(2)
     else:
         address = b.relative(mode - 11)
-    return b.load(address, 2) if indirect else address
+    return b.load(address, width=2) if indirect else address
 
 
 def _address(b, mode):
@@ -226,7 +224,7 @@ def _accumulator(b, page, code):
         alu.logical(b, register)
         b.store(address, register)
         return None
-    src = b.load(address, register.width) if mode else b.immediate(register.width)
+    src = b.load(address, width=register.width) if mode else b.immediate(register.width)
     if not word:
         _byte_alu(b, kind, register, src)
     elif kind == 14 or (kind == 12 and side):
@@ -261,15 +259,15 @@ class M6809(Provider):
     """Lift a single instruction at a caller-supplied site."""
 
     name = "6809"
-    register_bytes = REGISTER_BYTES
+    register_bytes = len(Registers().pack())
     #: The longest encoding: a page prefix, an opcode, an index postbyte and a 16-bit offset.
     fetch_bytes = 5
-    address_bits = ADDRESS_BITS
+    address_bits = Builder.address_bits
 
     @staticmethod
     def effects(site: Site, data: bytes) -> Instruction:
         """Consume exactly one instruction from the beginning of data."""
-        if not 0 <= site.pc.offset < MOD:
+        if not 0 <= site.pc.offset < 1 << M6809.address_bits:
             raise ValueError("PC outside 6809 address space")
         b = Builder(site, data)
         return b.finish(_lift(b))
