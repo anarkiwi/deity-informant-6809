@@ -1,6 +1,7 @@
 # 6809 instruction effects
 
-`M6809.effects(site, data)` implements the IR v1 `InstructionEffects` protocol.
+`M6809` subclasses the IR `Provider` and declares `name`, `register_bytes`, `fetch_bytes`
+and `address_bits`. `M6809.effects(site, data)` implements the IR v1 `InstructionEffects` protocol.
 Supply consecutive bytes in fetch order, including any wrapping tail at
 address zero. `FETCH_BYTES` is the longest encoding. The provider consumes one
 instruction and preserves the site's mapping and variant. A truncated instruction

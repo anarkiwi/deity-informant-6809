@@ -1,9 +1,25 @@
 """Decode 6809 instructions and emit flat, byte-addressed instruction effects."""
 
-from deity_informant_ir import Instruction, Op, Opcode as O, Site
+from deity_informant_ir import Instruction, Op, Opcode as O, Provider, Site
 
 from . import _alu as alu
-from ._ir import A, B, CC, D, DP, MOD, S, U, X, Y, Builder, const
+from ._ir import (
+    ADDRESS_BITS,
+    FETCH_BYTES,
+    MOD,
+    REGISTER_BYTES,
+    A,
+    B,
+    CC,
+    D,
+    DP,
+    S,
+    U,
+    X,
+    Y,
+    Builder,
+    const,
+)
 
 _INDEX = (X, Y, U, S)
 #: EXG and TFR register numbers. None is PC.
@@ -242,8 +258,13 @@ def _lift(b):
     return _unary(b, code)
 
 
-class M6809:
+class M6809(Provider):
     """Lift a single instruction at a caller-supplied site."""
+
+    name = "6809"
+    register_bytes = REGISTER_BYTES
+    fetch_bytes = FETCH_BYTES
+    address_bits = ADDRESS_BITS
 
     @staticmethod
     def effects(site: Site, data: bytes) -> Instruction:
