@@ -5,7 +5,6 @@ from deity_informant_ir import Instruction, Op, Opcode as O, Provider, Site
 from . import _alu as alu
 from ._ir import (
     ADDRESS_BITS,
-    FETCH_BYTES,
     MOD,
     REGISTER_BYTES,
     A,
@@ -263,7 +262,8 @@ class M6809(Provider):
 
     name = "6809"
     register_bytes = REGISTER_BYTES
-    fetch_bytes = FETCH_BYTES
+    #: The longest encoding: a page prefix, an opcode, an index postbyte and a 16-bit offset.
+    fetch_bytes = 5
     address_bits = ADDRESS_BITS
 
     @staticmethod
