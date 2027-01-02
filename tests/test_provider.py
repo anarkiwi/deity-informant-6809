@@ -3,7 +3,7 @@
 from random import Random
 
 import pytest
-from deity_informant_ir import Address, InstructionEffects, Site
+from deity_informant_ir import Address, InstructionEffects, Provider, Site
 
 from deity_informant_6809 import FETCH_BYTES, M6809, Registers
 
@@ -233,3 +233,9 @@ def test_program():
         assert (pc, Registers.unpack(bytes(file)), bytes(memory)) == (target, expected, theirs)
     table = [int.from_bytes(IMAGE[a : a + 2], "big") for a in range(0x4030, 0x4040, 2)]
     assert expected.d == sum(table) % 65536
+
+
+def test_provider_facts():
+    assert isinstance(M6809(), Provider) and M6809.name == "6809"
+    assert M6809.register_bytes == len(Registers().pack())
+    assert (M6809.fetch_bytes, 1 << M6809.address_bits) == (FETCH_BYTES, 1 << 16)
