@@ -8,8 +8,6 @@ from deity_informant_ir.provider import Builder as _Builder, const
 
 ADDRESS_BITS = 16
 MOD = 1 << ADDRESS_BITS
-#: The longest encoding: a page prefix, an opcode, an index postbyte and a 16-bit offset.
-FETCH_BYTES = 5
 
 
 class Registers(NamedTuple):
